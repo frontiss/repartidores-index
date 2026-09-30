@@ -1321,35 +1321,70 @@ async function generarLiquidacion(){
   try{
     var data=await apiFetch('/entregas/liquidacion?fecha='+fecha);
     var liq=data.liquidacion||{};
-    var rows=(liq.detalle||[]).map(function(d){
-      return '<tr><td style="padding:.4rem .5rem;border-bottom:1px solid var(--border);font-size:.82rem">'+esc(d.cliente)+'</td>'
-        +'<td style="padding:.4rem .5rem;border-bottom:1px solid var(--border);font-size:.75rem;color:var(--muted)">'+esc(d.referencia)+'</td>'
-        +'<td style="padding:.4rem .5rem;border-bottom:1px solid var(--border);font-size:.82rem;text-align:center">'+esc(d.forma_pago||'-')+'</td>'
-        +'<td style="padding:.4rem .5rem;border-bottom:1px solid var(--border);font-size:.82rem;text-align:right;color:var(--teal);font-weight:600">'+(d.importe>0?'\u20AC'+parseFloat(d.importe).toFixed(2):'-')+'</td>'
-        +'</tr>';
-    }).join('');
+    var eur=function(n){return '\u20AC'+parseFloat(n||0).toFixed(2);};
+    var grupoDe=function(d){
+      if(d.grupo)return d.grupo;
+      if(!(d.importe>0))return 'sin_cobro';
+      var fp=(d.forma_pago||'').toLowerCase();
+      if(fp.indexOf('tarjeta')>=0||fp.indexOf('tpv')>=0||fp.indexOf('card')>=0)return 'tpv';
+      if(fp.indexOf('transf')>=0)return 'transferencia';
+      return 'efectivo';
+    };
+    var grupos={efectivo:[],tpv:[],transferencia:[],sin_cobro:[]};
+    (liq.detalle||[]).forEach(function(d){(grupos[grupoDe(d)]||grupos.sin_cobro).push(d);});
+    var sum=function(arr){return arr.reduce(function(a,d){return a+(parseFloat(d.importe)||0);},0);};
+    var tEf=liq.total_efectivo!=null?liq.total_efectivo:sum(grupos.efectivo);
+    var tTpv=liq.total_tpv!=null?liq.total_tpv:sum(grupos.tpv);
+    var tTr=liq.total_transferencia!=null?liq.total_transferencia:sum(grupos.transferencia);
+
+    var td='padding:.4rem .5rem;border-bottom:1px solid var(--border);';
+    var th='padding:.4rem .5rem;font-family:var(--rh);font-size:.7rem;color:var(--muted);';
+    var tabla=function(titulo,icono,color,arr,total,conImporte){
+      var rows=arr.map(function(d){
+        return '<tr><td style="'+td+'font-size:.82rem">'+esc(d.cliente)+'</td>'
+          +'<td style="'+td+'font-size:.75rem;color:var(--muted)">'+esc(d.referencia)+'</td>'
+          +(conImporte?'<td style="'+td+'font-size:.82rem;text-align:right;color:'+color+';font-weight:600">'+eur(d.importe)+'</td>':'')
+          +'</tr>';
+      }).join('');
+      if(!rows)rows='<tr><td colspan="'+(conImporte?3:2)+'" style="'+td+'font-size:.78rem;color:var(--muted);text-align:center">Sin cobros</td></tr>';
+      return '<div class="liq-bloque" style="margin-bottom:1rem">'
+        +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.35rem">'
+        +'<div style="font-family:var(--rh);font-size:.9rem;font-weight:800;color:'+color+'">'+icono+' '+titulo+' <span style="font-family:var(--rm);font-size:.72rem;font-weight:500;color:var(--muted)">('+arr.length+')</span></div>'
+        +(conImporte?'<div style="font-family:var(--rh);font-size:1rem;font-weight:900;color:'+color+'">'+eur(total)+'</div>':'')
+        +'</div>'
+        +'<table style="width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:8px;overflow:hidden">'
+        +'<thead><tr style="background:var(--surface2)">'
+        +'<th style="'+th+'text-align:left">Cliente</th>'
+        +'<th style="'+th+'text-align:left">Referencia</th>'
+        +(conImporte?'<th style="'+th+'text-align:right">Importe</th>':'')
+        +'</tr></thead><tbody>'+rows+'</tbody>'
+        +(conImporte?'<tfoot><tr style="background:var(--surface)"><td colspan="2" style="padding:.5rem;font-family:var(--rh);font-size:.82rem;font-weight:700">TOTAL '+titulo.toUpperCase()+'</td>'
+          +'<td style="padding:.5rem;font-family:var(--rh);font-size:.9rem;font-weight:900;text-align:right;color:'+color+'">'+eur(total)+'</td></tr></tfoot>':'')
+        +'</table></div>';
+    };
+    var tarjetaResumen=function(label,valor,color,destacado){
+      return '<div style="flex:1;min-width:0;background:var(--surface2);border:1.5px solid '+(destacado?color:'var(--border)')+';border-radius:8px;padding:.45rem .5rem;text-align:center">'
+        +'<div style="font-family:var(--rm);font-size:.68rem;color:var(--muted)">'+label+'</div>'
+        +'<div style="font-family:var(--rh);font-size:1.05rem;font-weight:900;color:'+color+'">'+eur(valor)+'</div></div>';
+    };
+
     var html='<div style="padding:.75rem">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">'
-      +'<div><div style="font-family:var(--rh);font-size:1rem;font-weight:800">Liquidaci\u00F3n '+fecha+'</div>'
-      +'<div style="font-family:var(--rm);font-size:.78rem;color:var(--muted)">'+(liq.repartidor||'')+'</div></div>'
-      +'<div style="text-align:right"><div style="font-family:var(--rm);font-size:.72rem;color:var(--muted)">Total cobrado</div>'
-      +'<div style="font-family:var(--rh);font-size:1.4rem;font-weight:900;color:var(--teal)">\u20AC'+parseFloat(liq.total_cobrado||0).toFixed(2)+'</div></div>'
+      +'<div style="margin-bottom:.6rem"><div style="font-family:var(--rh);font-size:1rem;font-weight:800">Liquidaci\u00F3n '+fecha+'</div>'
+      +'<div style="font-family:var(--rm);font-size:.78rem;color:var(--muted)">'+esc(liq.repartidor||'')
+      +' &nbsp;\u00B7&nbsp; Entregas: '+(liq.total_entregas||0)+' &nbsp;\u00B7&nbsp; Cobradas: '+(liq.total_cobradas||0)+'</div></div>'
+      +'<div style="display:flex;gap:.4rem;margin-bottom:1rem">'
+      +tarjetaResumen('\uD83D\uDCB5 Efectivo a entregar',tEf,'var(--green)',true)
+      +tarjetaResumen('\uD83D\uDCB3 TPV',tTpv,'var(--blue)',false)
+      +tarjetaResumen('Total cobrado',liq.total_cobrado,'var(--teal)',false)
       +'</div>'
-      +'<div style="margin-bottom:.5rem;font-family:var(--rm);font-size:.75rem;color:var(--muted)">'
-      +'Entregas: '+(liq.total_entregas||0)+' &nbsp;\u00B7&nbsp; Cobradas: '+(liq.total_cobradas||0)
-      +'</div>'
-      +'<table style="width:100%;border-collapse:collapse;border:1px solid var(--border);border-radius:8px;overflow:hidden">'
-      +'<thead><tr style="background:var(--surface2)">'
-      +'<th style="padding:.4rem .5rem;font-family:var(--rh);font-size:.7rem;text-align:left;color:var(--muted)">Cliente</th>'
-      +'<th style="padding:.4rem .5rem;font-family:var(--rh);font-size:.7rem;text-align:left;color:var(--muted)">Referencia</th>'
-      +'<th style="padding:.4rem .5rem;font-family:var(--rh);font-size:.7rem;text-align:center;color:var(--muted)">Forma pago</th>'
-      +'<th style="padding:.4rem .5rem;font-family:var(--rh);font-size:.7rem;text-align:right;color:var(--muted)">Importe</th>'
-      +'</tr></thead><tbody>'+rows+'</tbody>'
-      +'<tfoot><tr style="background:var(--surface)">'
-      +'<td colspan="3" style="padding:.5rem;font-family:var(--rh);font-size:.82rem;font-weight:700">TOTAL</td>'
-      +'<td style="padding:.5rem;font-family:var(--rh);font-size:.9rem;font-weight:900;text-align:right;color:var(--teal)">\u20AC'+parseFloat(liq.total_cobrado||0).toFixed(2)+'</td>'
-      +'</tr></tfoot>'
-      +'</table></div>';
+      +tabla('Efectivo','\uD83D\uDCB5','var(--green)',grupos.efectivo,tEf,true)
+      +tabla('TPV / Tarjeta','\uD83D\uDCB3','var(--blue)',grupos.tpv,tTpv,true)
+      +(grupos.transferencia.length?tabla('Transferencia','\uD83C\uDFE6','var(--muted)',grupos.transferencia,tTr,true):'')
+      +(grupos.sin_cobro.length?tabla('Entregadas sin cobro','\u2014','var(--muted)',grupos.sin_cobro,0,false):'')
+      +'<div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--border);padding-top:.6rem">'
+      +'<div style="font-family:var(--rh);font-size:.9rem;font-weight:800">TOTAL COBRADO</div>'
+      +'<div style="font-family:var(--rh);font-size:1.3rem;font-weight:900;color:var(--teal)">'+eur(liq.total_cobrado)+'</div></div>'
+      +'</div>';
     cont.innerHTML=html;
   }catch(e){
     cont.innerHTML='<div class="empty-state"><div class="empty-icon">&#x26A0;&#xFE0F;</div><div class="empty-title">Error</div><div class="empty-sub">'+e.message+'</div></div>';
@@ -1359,7 +1394,10 @@ async function generarLiquidacion(){
 function imprimirLiquidacion(){
   var cont=document.getElementById('driver-liquidacion-content');
   var win=window.open('','_blank');
-  win.document.write('<html><head><title>Liquidaci\u00F3n</title><style>body{font-family:sans-serif;padding:1rem}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ddd;padding:.4rem .5rem;font-size:.85rem}th{background:#f5f5f5}tfoot td{font-weight:700}@media print{button{display:none}}</style></head><body>');
+  win.document.write('<html><head><meta charset="utf-8"><title>Liquidaci\u00F3n</title><style>'
+    +':root{--border:#ccc;--surface:#fafafa;--surface2:#f2f2f2;--muted:#666;--teal:#000;--green:#000;--blue:#000;--rh:sans-serif;--rm:sans-serif}'
+    +'body{font-family:sans-serif;padding:1rem;color:#000}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:.35rem .5rem;font-size:.85rem}th{background:#f2f2f2}tfoot td{font-weight:700}'
+    +'.liq-bloque{page-break-inside:avoid}@media print{button{display:none}}</style></head><body>');
   win.document.write(cont.innerHTML);
   win.document.write('</body></html>');
   win.document.close();
