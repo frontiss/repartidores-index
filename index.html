@@ -1262,13 +1262,27 @@ function toggleTodosDay(id){
 }
 
 // DRIVER
-async function loadDriverDeliveries(){
+var _driverLoadSeq=0;
+async function loadDriverDeliveries(silencioso){
   var list=document.getElementById('driver-list');
-  list.innerHTML='<div class="loading-spinner"><div class="spinner"><i></i></div><div class="loading-text">Cargando repartos\u2026</div></div>';
+  var seq=++_driverLoadSeq;
+  if(!silencioso||!state.driverEntregas)list.innerHTML='<div class="loading-spinner"><div class="spinner"><i></i></div><div class="loading-text">Cargando repartos\u2026</div></div>';
   try{
     var data=await apiFetch('/entregas/hoy');
+    if(seq!==_driverLoadSeq)return;  // ya hay una carga más reciente
     document.getElementById('driver-date').textContent=formatDate(data.fecha);
-    var entregas=data.entregas||[];
+    state.driverEntregas=data.entregas||[];
+    renderDriverList();
+  }catch(e){
+    if(silencioso&&state.driverEntregas)return;  // en segundo plano: se mantiene lo que hay
+    list.innerHTML='<div class="empty-state"><div class="empty-icon">&#x26A0;&#xFE0F;</div><div class="empty-title">Error</div><div class="empty-sub">'+e.message+'</div></div>';
+  }
+}
+
+function renderDriverList(){
+  var list=document.getElementById('driver-list');
+  {
+    var entregas=state.driverEntregas||[];
     var pending=entregas.filter(function(e){return!e.entregado;});
     var hoy=localDateStr();
     // Solo contar entregados de HOY para las estadísticas
@@ -1285,8 +1299,6 @@ async function loadDriverDeliveries(){
     if(pending.length){html+='<div class="section-header"><div class="section-title">Pendientes</div><div class="section-count">'+pending.length+'</div></div>';pending.forEach(function(e){html+=renderCard(e,'driver');});}
     if(!pending.length){html+='<div class="empty-state"><div class="empty-icon">&#x2705;</div><div class="empty-title">Todo entregado</div></div>';}
     list.innerHTML=html;
-  }catch(e){
-    list.innerHTML='<div class="empty-state"><div class="empty-icon">&#x26A0;&#xFE0F;</div><div class="empty-title">Error</div><div class="empty-sub">'+e.message+'</div></div>';
   }
 }
 
@@ -1469,6 +1481,7 @@ function openModal(pickingId,clientName,ev,importe,tipo){
   var tp=document.getElementById('toggle-parcial');if(tp)tp.checked=false;
   document.getElementById('modal-importe').value=importe&&importe>0?parseFloat(importe).toFixed(2):'';
   document.getElementById('modal-entregar').classList.add('open');
+  state.gpsPromise=getGPS();  // se busca la posición mientras el repartidor rellena la ventana
 }
 function closeModal(){document.getElementById('modal-entregar').classList.remove('open');}
 function onToggleParcial(){
@@ -1493,7 +1506,7 @@ async function getGPS(){
     navigator.geolocation.getCurrentPosition(
       function(pos){resolve({lat:pos.coords.latitude,lng:pos.coords.longitude});},
       function(){resolve({lat:null,lng:null});},
-      {timeout:5000,maximumAge:0,enableHighAccuracy:true}
+      {timeout:8000,maximumAge:30000,enableHighAccuracy:true}
     );
   });
 }
@@ -1503,14 +1516,28 @@ async function confirmarEntrega(){
   var importe=parseFloat(document.getElementById('modal-importe').value)||0;
   var nota=document.getElementById('modal-nota').value.trim();
   btn.disabled=true;btn.textContent='Guardando\u2026';
-  var gps=await getGPS();
+  var gps=await Promise.race([
+    state.gpsPromise||getGPS(),
+    new Promise(function(r){setTimeout(function(){r({lat:null,lng:null});},1500);})
+  ]);
+  state.gpsPromise=null;
   try{
     var ep=state.pickingTipo==='factura'?'/facturas/'+state.pickingId+'/entregar':'/entregas/'+state.pickingId+'/entregar';
     var res=await apiFetch(ep,{method:'POST',body:JSON.stringify({cobrado:cobrado,importe:cobrado?importe:null,forma_pago:cobrado?state.formaPago:null,nota:nota||null,lat:gps.lat,lng:gps.lng})});
     closeModal();
     if(res&&res.ya_pagada)showToast('Entregada. Factura ya estaba pagada en Odoo','ok');
     else showToast('Entrega confirmada \u2713','ok');
-    if(state.role==='repartidor')loadDriverDeliveries();else refreshCurrentTab();
+    if(state.role==='repartidor'){
+      // Actualizar la tarjeta al momento y refrescar la lista en segundo plano
+      var it=(state.driverEntregas||[]).find(function(x){return x.id===state.pickingId&&(x.tipo||'albaran')===state.pickingTipo;});
+      if(it){
+        it.entregado=true;
+        it.hora_entrega=new Date().toISOString().slice(0,19);  // UTC, igual que el servidor
+        if(cobrado){it.cobrado=true;it.importe=importe;it.forma_pago=state.formaPago;}
+        renderDriverList();
+      }
+      loadDriverDeliveries(true);
+    }else refreshCurrentTab();
   }catch(e){showToast(e.message,'err');}
   finally{btn.disabled=false;btn.textContent='\u2713 Entregado';}
 }
