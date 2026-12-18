@@ -230,6 +230,7 @@ input,textarea{font-family:inherit;-webkit-appearance:none;border-radius:0;}
 .assign-card-body{flex:1;min-width:0;}
 .assign-card-ref{font-family:var(--rm);font-size:.62rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:.1rem;}
 .assign-card-client{font-size:.82rem;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;}
+.assign-card-dir{font-family:var(--rm);font-size:.68rem;color:var(--muted);line-height:1.3;margin-top:.15rem;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
 .assign-card-bottom{display:flex;align-items:center;gap:.3rem;margin-top:.25rem;flex-wrap:wrap;}
 .assign-card-importe{font-family:var(--rm);font-size:.72rem;font-weight:600;color:var(--teal);}
 .assign-card-asignado{font-family:var(--rm);font-size:.6rem;font-weight:700;padding:.1rem .3rem;border-radius:3px;display:flex;align-items:center;gap:.2rem;}
@@ -787,6 +788,7 @@ function buildAssignView(filtro){
       +'<div class="assign-card-body">'
         +'<div class="assign-card-ref">'+esc(p.nombre)+clHtml+'</div>'
         +'<div class="assign-card-client">'+esc(p.cliente)+'</div>'
+        +(p.direccion?'<div class="assign-card-dir">\u{1F4CD} '+esc(p.direccion)+'</div>':'')
         +(imp?'<div class="assign-card-bottom">'+imp+'</div>':'')
       +'</div>'
       +'</div>';
