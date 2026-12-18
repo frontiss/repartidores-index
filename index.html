@@ -1651,6 +1651,19 @@ try {
   if(_t==='dark'){document.documentElement.setAttribute('data-theme','dark');updateThemeButtons(true);}
 } catch(e){}
 
+// USUARIO DESDE EL PORTAL VENDEDOR: ?u=login rellena el usuario en la pantalla de acceso
+(function(){
+  try {
+    var u=new URLSearchParams(location.search).get('u');
+    if(u){
+      var el=document.getElementById('login-user');
+      if(el&&!el.value)el.value=u;
+      var pw=document.getElementById('login-pass');
+      if(pw)setTimeout(function(){try{pw.focus();}catch(e){}},50);
+    }
+  } catch(e){}
+})();
+
 // RESTORE SESSION
 (function(){
   try {
