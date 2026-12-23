@@ -305,6 +305,40 @@ input,textarea{font-family:inherit;-webkit-appearance:none;border-radius:0;}
 @keyframes pulse3{0%,80%,100%{transform:scale(.6);opacity:.4;}40%{transform:scale(1);opacity:1;}}
 .loading-text{color:var(--muted);font-size:.85rem;font-family:var(--rm);letter-spacing:.04em;}
 
+/* RUTA */
+.ruta-bar{display:flex;align-items:center;gap:.5rem;margin-bottom:.9rem;}
+.ruta-dias{display:flex;gap:.3rem;flex:1;}
+.ruta-dia{flex:1;max-width:52px;height:44px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface);
+  color:var(--muted);font-family:var(--rh);font-size:1rem;font-weight:700;}
+.ruta-dia.active{background:var(--orange);border-color:var(--orange);color:#fff;}
+.btn-ruta{height:44px;padding:0 .8rem;border-radius:10px;border:1.5px solid var(--orange);color:var(--orange);background:var(--surface);
+  font-family:var(--rh);font-size:.95rem;font-weight:700;white-space:nowrap;}
+.ruta-aviso{font-size:.85rem;color:var(--text2);margin:-.3rem 0 .9rem;line-height:1.35;}
+.card-status.orden{font-family:var(--rm);font-size:1rem;}
+.nota-cliente{font-size:.85rem;color:var(--text2);background:var(--orange-bg);border-radius:6px;padding:.3rem .5rem;margin-top:.3rem;line-height:1.3;overflow-wrap:anywhere;}
+.btn-nota{width:100%;margin-top:.5rem;min-height:44px;border-radius:10px;border:1.5px solid var(--border);color:var(--text2);font-size:.9rem;font-weight:600;background:var(--surface);}
+#ruta-editor{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;flex-direction:column;}
+#ruta-editor.open{display:flex;}
+.ruta-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--surface);
+  border-bottom:1px solid var(--border);padding:calc(.6rem + var(--safe-t)) 1rem .6rem;}
+.ruta-titulo{font-family:var(--rh);font-size:1.25rem;font-weight:900;}
+.ruta-head button{min-height:44px;padding:0 1rem;border-radius:10px;font-weight:600;font-size:.95rem;}
+.ruta-cancelar{border:1.5px solid var(--border);color:var(--text2);}
+.ruta-guardar{background:var(--orange);color:#fff;}
+.ruta-guardar:disabled{opacity:.5;}
+.ruta-puesto{display:flex;align-items:center;justify-content:space-between;gap:.5rem;background:var(--orange-bg);
+  padding:.55rem 1rem;font-size:.9rem;color:var(--text);line-height:1.3;}
+.ruta-puesto button{min-height:40px;padding:0 .7rem;border-radius:8px;border:1.5px solid var(--orange);color:var(--orange);font-weight:600;font-size:.85rem;white-space:nowrap;}
+.ruta-item{display:flex;align-items:center;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;margin-bottom:.45rem;}
+.ruta-item.marcada{border-color:var(--orange);}
+.ruta-item-main{flex:1;min-width:0;display:flex;align-items:center;gap:.7rem;padding:.6rem .7rem;text-align:left;color:var(--text);min-height:56px;}
+.ruta-num{width:34px;height:34px;flex-shrink:0;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:var(--rm);
+  background:var(--orange-bg);color:var(--orange);font-weight:500;}
+.ruta-num.vacio{background:var(--surface2);color:var(--muted);}
+.ruta-nombre{font-weight:600;font-size:.95rem;line-height:1.25;}
+.ruta-dir{font-size:.8rem;color:var(--muted);line-height:1.3;margin-top:.1rem;}
+.ruta-quitar{width:48px;align-self:stretch;color:var(--muted);font-size:1.1rem;}
+
 /* MODAL */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;
   align-items:flex-end;justify-content:center;z-index:100;backdrop-filter:blur(3px);}
@@ -571,6 +605,31 @@ input,textarea{font-family:inherit;-webkit-appearance:none;border-radius:0;}
     <div class="modal-actions">
       <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
       <button class="btn-confirm" id="btn-confirm" onclick="confirmarEntrega()">&#x2713; Entregado</button>
+    </div>
+  </div>
+</div>
+
+<div id="ruta-editor">
+  <div class="ruta-head">
+    <button class="ruta-cancelar" onclick="cerrarEditorRuta()">Cancelar</button>
+    <div class="ruta-titulo" id="ruta-titulo"></div>
+    <button class="ruta-guardar" id="ruta-guardar" onclick="guardarRuta()">Guardar</button>
+  </div>
+  <div class="ruta-puesto"><span id="ruta-puesto-txt"></span><button id="ruta-al-final" onclick="rutaPuesto(null)">Ir al final</button></div>
+  <div class="scroll-area" id="ruta-lista"></div>
+</div>
+
+<div class="modal-overlay" id="modal-nota-cliente">
+  <div class="modal-sheet">
+    <div class="modal-title">Nota del cliente</div>
+    <div class="modal-client" id="nota-cliente-nombre"></div>
+    <div class="modal-group">
+      <textarea id="nota-cliente-txt" maxlength="500" rows="4" placeholder="Ej.: entrar por detr&#xE1;s, abre a las 7, aparcar en el vado" style="width:100%;border:1.5px solid var(--border);border-radius:12px;padding:.8rem;font-size:1rem;background:var(--surface2);color:var(--text);resize:vertical"></textarea>
+      <div style="font-size:.82rem;color:var(--muted);margin-top:.35rem">La ver&#xE1;n todos los conductores cada vez que repartan a este cliente.</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarNotaCliente()">Cancelar</button>
+      <button class="btn-confirm" id="btn-nota-guardar" onclick="guardarNotaCliente()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1273,6 +1332,7 @@ async function loadDriverDeliveries(silencioso){
     document.getElementById('driver-date').textContent=formatDate(data.fecha);
     state.driverEntregas=data.entregas||[];
     renderDriverList();
+    if(!silencioso||!state.rutas)cargarRutas();
   }catch(e){
     if(silencioso&&state.driverEntregas)return;  // en segundo plano: se mantiene lo que hay
     list.innerHTML='<div class="empty-state"><div class="empty-icon">&#x26A0;&#xFE0F;</div><div class="empty-title">Error</div><div class="empty-sub">'+e.message+'</div></div>';
@@ -1296,10 +1356,179 @@ function renderDriverList(){
     }
     var total=pending.length+doneHoy.length;
     var html='<div class="stats-bar"><div class="stat-card"><div class="stat-num orange">'+total+'</div><div class="stat-label">Total</div></div><div class="stat-card"><div class="stat-num green">'+doneHoy.length+'</div><div class="stat-label">Entregados</div></div><div class="stat-card"><div class="stat-num red">'+pending.length+'</div><div class="stat-label">Pendientes</div></div></div>';
-    if(pending.length){html+='<div class="section-header"><div class="section-title">Pendientes</div><div class="section-count">'+pending.length+'</div></div>';pending.forEach(function(e){html+=renderCard(e,'driver');});}
+    html+=rutaBarHtml();
+    var orden=ordenDelDia(pending.concat(doneHoy));
+    var conOrden=pending.filter(function(e){return orden[e.cliente_id];})
+      .map(function(e,i){return{e:e,i:i};})
+      .sort(function(a,b){return orden[a.e.cliente_id]-orden[b.e.cliente_id]||a.i-b.i;})
+      .map(function(x){return x.e;});
+    var sinOrden=pending.filter(function(e){return!orden[e.cliente_id];});
+    var abiertas={};
+    list.querySelectorAll('.delivery-card.open').forEach(function(el){abiertas[el.id]=true;});
+    if(conOrden.length){html+='<div class="section-header"><div class="section-title">Pendientes</div><div class="section-count">'+conOrden.length+'</div></div>';conOrden.forEach(function(e){html+=renderCard(e,'driver',orden[e.cliente_id]);});}
+    if(sinOrden.length){html+='<div class="section-header"><div class="section-title">'+(conOrden.length?'Sin ordenar':'Pendientes')+'</div><div class="section-count">'+sinOrden.length+'</div></div>';sinOrden.forEach(function(e){html+=renderCard(e,'driver');});}
     if(!pending.length){html+='<div class="empty-state"><div class="empty-icon">&#x2705;</div><div class="empty-title">Todo entregado</div></div>';}
+    var sc=list.scrollTop;
     list.innerHTML=html;
+    list.scrollTop=sc;
+    Object.keys(abiertas).forEach(function(id){var el=document.getElementById(id);if(el)el.classList.add('open');});
   }
+}
+
+// ── RUTA: orden de clientes por día de la semana ──
+var DIAS=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+var _ruta=null;       // edición en curso: {dia, paradas, pos, cambios}
+
+function diaRuta(){
+  if(!state.rutaDia){var d=new Date().getDay();state.rutaDia=d===0?1:d;}
+  return state.rutaDia;
+}
+async function cargarRutas(){
+  var st=state;
+  try{
+    var r=await apiFetch('/rutas');
+    if(st!==state)return;  // se ha cerrado la sesión mientras cargaba
+    state.rutas=r;
+    if(state.driverEntregas)renderDriverList();
+    return true;
+  }catch(e){return false;}  // sin rutas la lista funciona igual, sin orden
+}
+// Ruta del día: la propia o, si el conductor aún no tiene, la de otro que comparta clientes hoy
+function rutaDelDia(dia,entregas){
+  var r=state.rutas;if(!r)return{paradas:[]};
+  var propia=(r.dias||{})[dia];
+  if(propia&&propia.length)return{paradas:propia};
+  var hoy={};entregas.forEach(function(e){if(e.cliente_id)hoy[e.cliente_id]=true;});
+  var mejor=null,max=0;
+  (r.otras||[]).forEach(function(o){
+    var ps=(o.dias||{})[dia]||[];
+    var n=ps.filter(function(p){return hoy[p.id];}).length;
+    if(n>max){max=n;mejor={paradas:ps,de:o.conductor};}
+  });
+  return mejor||{paradas:[]};
+}
+function entregasDeHoy(){
+  var hoy=localDateStr();
+  return(state.driverEntregas||[]).filter(function(e){return!e.entregado||(e.hora_entrega||'').substring(0,10)===hoy;});
+}
+// {cliente_id: puesto} contando solo los clientes que tienen reparto hoy
+function ordenDelDia(entregas){
+  var hoy={},orden={},n=0;
+  entregas.forEach(function(e){if(e.cliente_id)hoy[e.cliente_id]=true;});
+  rutaDelDia(diaRuta(),entregas).paradas.forEach(function(p){if(hoy[p.id])orden[p.id]=++n;});
+  return orden;
+}
+function rutaBarHtml(){
+  if(!state.rutas)return'';
+  var dia=diaRuta(),h='<div class="ruta-bar"><div class="ruta-dias">';
+  ['','L','M','X','J','V','S'].forEach(function(l,i){
+    if(i)h+='<button class="ruta-dia'+(i===dia?' active':'')+'" aria-label="Ruta del '+DIAS[i].toLowerCase()+'" onclick="cambiarDiaRuta('+i+')">'+l+'</button>';
+  });
+  h+='</div><button class="btn-ruta" onclick="abrirEditorRuta()">Ordenar ruta</button></div>';
+  var r=rutaDelDia(dia,entregasDeHoy());
+  if(r.de)h+='<div class="ruta-aviso">Est\u00E1s viendo el orden de '+esc(r.de)+' para el '+DIAS[dia].toLowerCase()+'.</div>';
+  else if(!r.paradas.length)h+='<div class="ruta-aviso">El '+DIAS[dia].toLowerCase()+' a\u00FAn no tiene orden. Pulsa \u00ABOrdenar ruta\u00BB para marcarlo.</div>';
+  return h;
+}
+function cambiarDiaRuta(d){state.rutaDia=d;renderDriverList();}
+
+async function abrirEditorRuta(){
+  // Sin las rutas guardadas no se edita: se perdería el orden anterior al guardar
+  if(!state.rutas&&!(await cargarRutas())){showToast('No se ha podido cargar la ruta. Int\u00E9ntalo de nuevo','err');return;}
+  var dia=diaRuta(),r=rutaDelDia(dia,entregasDeHoy());
+  _ruta={dia:dia,paradas:r.paradas.slice(),pos:null,cambios:false};
+  document.getElementById('ruta-titulo').textContent=DIAS[dia];
+  document.getElementById('ruta-editor').classList.add('open');
+  document.getElementById('ruta-lista').scrollTop=0;
+  renderEditorRuta();
+}
+function cerrarEditorRuta(){
+  if(_ruta&&_ruta.cambios&&!confirm('\u00BFSalir sin guardar el orden?'))return;
+  _ruta=null;document.getElementById('ruta-editor').classList.remove('open');
+}
+function clientesSinOrden(){
+  var ya={},res=[];
+  _ruta.paradas.forEach(function(p){ya[p.id]=true;});
+  entregasDeHoy().concat(_ruta.quitadas||[]).forEach(function(e){
+    if(e.cliente_id&&!ya[e.cliente_id]){ya[e.cliente_id]=true;res.push({id:e.cliente_id,nombre:e.cliente,direccion:e.direccion||''});}
+  });
+  return res;
+}
+function renderEditorRuta(){
+  var ps=_ruta.paradas,sin=clientesSinOrden(),pos=_ruta.pos===null?ps.length:_ruta.pos;
+  var hoy={};entregasDeHoy().forEach(function(e){hoy[e.cliente_id]=true;});
+  document.getElementById('ruta-puesto-txt').textContent=!sin.length?'Todos los clientes de hoy tienen puesto'
+    :'El pr\u00F3ximo que toques ser\u00E1 el n\u00BA '+(pos+1)+(pos&&pos<ps.length?', detr\u00E1s de '+ps[pos-1].nombre:'');
+  document.getElementById('ruta-al-final').style.display=pos<ps.length?'':'none';
+  var fila=function(p,num,click,extra,quitar){
+    return'<div class="ruta-item'+(extra||'')+'"><button class="ruta-item-main" onclick="'+click+'"><span class="ruta-num'+(num?'':' vacio')+'">'+(num||'+')+'</span>'
+      +'<span style="min-width:0"><span class="ruta-nombre" style="display:block">'+esc(p.nombre)+'</span>'+(p.direccion?'<span class="ruta-dir" style="display:block">'+esc(p.direccion)+'</span>':'')
+      +(num&&!hoy[p.id]?'<span class="ruta-dir" style="display:block">Hoy no tiene reparto</span>':'')+'</span></button>'
+      +(quitar?'<button class="ruta-quitar" aria-label="Quitar de la ruta" onclick="'+quitar+'">\u2715</button>':'')+'</div>';
+  };
+  var h='';
+  if(sin.length)h+='<div class="section-header"><div class="section-title">Toca en el orden en que repartes</div><div class="section-count">'+sin.length+'</div></div>'
+    +sin.map(function(p){return fila(p,0,'rutaAnadir('+p.id+')');}).join('');
+  if(ps.length){
+    h+='<div class="section-header" style="margin-top:1.1rem"><div class="section-title">Orden de la ruta</div><div class="section-count">'+ps.length+'</div></div>'
+      +'<div class="ruta-aviso" style="margin-top:0">Para colocar un cliente en medio, toca aqu\u00ED el que va justo antes. Con \u2715 lo sacas y puedes volver a colocarlo.'
+      +(pos>0?' <button onclick="rutaPuesto(0)" style="color:var(--orange);font-weight:600;text-decoration:underline;font-size:inherit;padding:.3rem 0">Colocar el primero</button>':'')+'</div>'
+      +ps.map(function(p,i){return fila(p,i+1,'rutaPuesto('+(i+1)+')',_ruta.pos===i+1?' marcada':'','rutaQuitar('+p.id+')');}).join('');
+  }
+  if(!h)h='<div class="empty-state"><div class="empty-title">Sin clientes</div><div class="empty-sub">Cuando tengas repartos asignados podr\u00E1s ordenarlos aqu\u00ED</div></div>';
+  var l=document.getElementById('ruta-lista'),sc=l.scrollTop;l.innerHTML=h;l.scrollTop=sc;
+}
+function rutaAnadir(id){
+  var p=clientesSinOrden().find(function(x){return x.id===id;});if(!p)return;
+  var pos=_ruta.pos===null?_ruta.paradas.length:_ruta.pos;
+  _ruta.paradas.splice(pos,0,p);
+  if(_ruta.pos!==null)_ruta.pos=pos+1>=_ruta.paradas.length?null:pos+1;
+  _ruta.cambios=true;renderEditorRuta();
+}
+function rutaQuitar(id){
+  var i=_ruta.paradas.findIndex(function(x){return x.id===id;});if(i<0)return;
+  var p=_ruta.paradas.splice(i,1)[0];
+  (_ruta.quitadas=_ruta.quitadas||[]).push({cliente_id:p.id,cliente:p.nombre,direccion:p.direccion});
+  if(_ruta.pos!==null&&_ruta.pos>i)_ruta.pos--;
+  _ruta.cambios=true;renderEditorRuta();
+}
+// n = se coloca detrás de la parada n (0 = el primero, null = al final)
+function rutaPuesto(n){
+  _ruta.pos=(n===null||n>=_ruta.paradas.length)?null:n;
+  renderEditorRuta();
+  if(n!==null&&clientesSinOrden().length)document.getElementById('ruta-lista').scrollTop=0;
+}
+async function guardarRuta(){
+  var btn=document.getElementById('ruta-guardar'),r=_ruta;
+  btn.disabled=true;btn.textContent='Guardando\u2026';
+  try{
+    var res=await apiFetch('/rutas/'+r.dia,{method:'PUT',body:JSON.stringify({paradas:r.paradas})});
+    if(state.rutas){state.rutas.dias=state.rutas.dias||{};state.rutas.dias[r.dia]=res.paradas;}
+    r.cambios=false;cerrarEditorRuta();renderDriverList();
+    showToast('Ruta del '+DIAS[r.dia].toLowerCase()+' guardada','ok');
+  }catch(e){showToast('No se ha guardado: '+e.message,'err');}
+  finally{btn.disabled=false;btn.textContent='Guardar';}
+}
+
+// ── NOTA FIJA DEL CLIENTE ──
+function notaCliente(id){return(state.rutas&&state.rutas.notas&&state.rutas.notas[id])||'';}
+function abrirNotaCliente(id,nombre,ev){
+  if(ev)ev.stopPropagation();
+  state.notaClienteId=id;
+  document.getElementById('nota-cliente-nombre').textContent=nombre;
+  document.getElementById('nota-cliente-txt').value=notaCliente(id);
+  document.getElementById('modal-nota-cliente').classList.add('open');
+}
+function cerrarNotaCliente(){document.getElementById('modal-nota-cliente').classList.remove('open');}
+async function guardarNotaCliente(){
+  var btn=document.getElementById('btn-nota-guardar'),id=state.notaClienteId;
+  btn.disabled=true;
+  try{
+    var res=await apiFetch('/clientes/'+id+'/nota-reparto',{method:'PUT',body:JSON.stringify({nota:document.getElementById('nota-cliente-txt').value})});
+    state.rutas.notas=state.rutas.notas||{};state.rutas.notas[id]=res.nota;
+    cerrarNotaCliente();renderDriverList();showToast(res.nota?'Nota guardada':'Nota borrada','ok');
+  }catch(e){showToast('No se ha guardado: '+e.message,'err');}
+  finally{btn.disabled=false;}
 }
 
 function driverTab(tab){
@@ -1436,7 +1665,7 @@ function imprimirLiquidacion(){
 }
 
 // CARD
-function renderCard(e,ctx){
+function renderCard(e,ctx,puesto){
   var isDone=e.entregado;
   var lineas=(e.lineas||[]).map(function(l){return '<div class="card-line"><span>'+esc(l.producto)+'</span><span class="line-qty">'+l.cantidad+' ud.</span></div>';}).join('');
   var notaHtml=e.nota?'<div class="card-note">\uD83D\uDCCC '+esc(e.nota)+'</div>':'';
@@ -1454,7 +1683,10 @@ function renderCard(e,ctx){
   var actionHtml=ctx==='historial'?'':(isDone?(ctx==='office'?'<button class="btn-desmarcar" onclick="desmarcarEntrega('+e.id+',event)">Desmarcar</button>':''):'<button class="btn-entregar" onclick="openModal('+e.id+',\''+jsAttr(e.cliente)+'\',event,'+importeModal+',\''+( e.tipo||'albaran')+'\')">Marcar entregado</button>'+desasignarBtn);
   var badges=ctx==='historial'?[tipoBadge,fechaBadge,horaHtml,importeBadge].join(''):[tipoBadge,fechaBadge,isDone?'<span class="badge badge-done">\u2713 Entregado</span>':'<span class="badge badge-pending">Pendiente</span>',e.cobrado?'<span class="badge badge-cobrado">Cobrado</span>':'',noEntHtml,horaHtml,importeBadge,repBadge].join('');
   var checkHtml=ctx==='office'&&!isDone?'<div class="card-checkbox" onclick="toggleResumenSel('+e.id+',\''+( e.tipo||'albaran')+'\',event)"></div>':'';
-  return '<div class="delivery-card '+(isDone?'entregado':'')+'" id="card-'+e.id+'"><div class="card-header" onclick="toggleCard('+e.id+')">'+checkHtml+'<div class="card-status '+(isDone?'done':'pending')+'">'+(isDone?'\u2713':'\u2192')+'</div><div class="card-info"><div class="card-client">'+esc(e.cliente)+'</div>'+(e.direccion?'<div class="card-direccion" style="font-family:var(--rm);font-size:.75rem;color:var(--muted);margin-top:.15rem;line-height:1.3">\u{1F4CD} '+esc(e.direccion)+'</div>':'')+'<div class="card-meta"><span class="card-ref">'+e.nombre+'</span>'+badges+'</div></div><div class="card-arrow">&#xBB;</div></div><div class="card-body">'+notaHtml+notaRepHtml+(lineas?'<div class="card-lines">'+lineas+'</div>':'')+(actionHtml?'<div class="card-actions">'+actionHtml+'</div>':'')+'</div></div>';
+  var notaCli=ctx==='driver'?notaCliente(e.cliente_id):'';
+  var notaCliHtml=notaCli?'<div class="nota-cliente">'+esc(notaCli)+'</div>':'';
+  if(ctx==='driver'&&state.rutas&&e.cliente_id)actionHtml+='<button class="btn-nota" onclick="abrirNotaCliente('+e.cliente_id+',\''+jsAttr(e.cliente)+'\',event)">'+(notaCli?'Cambiar nota del cliente':'A\u00F1adir nota del cliente')+'</button>';
+  return '<div class="delivery-card '+(isDone?'entregado':'')+'" id="card-'+e.id+'"><div class="card-header" onclick="toggleCard('+e.id+')">'+checkHtml+'<div class="card-status '+(isDone?'done':'pending')+(puesto?' orden':'')+'">'+(isDone?'\u2713':(puesto||'\u2192'))+'</div><div class="card-info"><div class="card-client">'+esc(e.cliente)+'</div>'+(e.direccion?'<div class="card-direccion" style="font-family:var(--rm);font-size:.75rem;color:var(--muted);margin-top:.15rem;line-height:1.3">\u{1F4CD} '+esc(e.direccion)+'</div>':'')+notaCliHtml+'<div class="card-meta"><span class="card-ref">'+e.nombre+'</span>'+badges+'</div></div><div class="card-arrow">&#xBB;</div></div><div class="card-body">'+notaHtml+notaRepHtml+(lineas?'<div class="card-lines">'+lineas+'</div>':'')+(actionHtml?'<div class="card-actions">'+actionHtml+'</div>':'')+'</div></div>';
 }
 function toggleCard(id){var el=document.getElementById('card-'+id);if(el)el.classList.toggle('open');}
 async function desasignarResumen(id,tipo,ev){
