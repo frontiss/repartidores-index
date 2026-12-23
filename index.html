@@ -1467,14 +1467,14 @@ function renderEditorRuta(){
       +(quitar?'<button class="ruta-quitar" aria-label="Quitar de la ruta" onclick="'+quitar+'">\u2715</button>':'')+'</div>';
   };
   var h='';
-  if(sin.length)h+='<div class="section-header"><div class="section-title">Toca en el orden en que repartes</div><div class="section-count">'+sin.length+'</div></div>'
-    +sin.map(function(p){return fila(p,0,'rutaAnadir('+p.id+')');}).join('');
   if(ps.length){
-    h+='<div class="section-header" style="margin-top:1.1rem"><div class="section-title">Orden de la ruta</div><div class="section-count">'+ps.length+'</div></div>'
+    h+='<div class="section-header"><div class="section-title">Orden de la ruta</div><div class="section-count">'+ps.length+'</div></div>'
       +'<div class="ruta-aviso" style="margin-top:0">Para colocar un cliente en medio, toca aqu\u00ED el que va justo antes. Con \u2715 lo sacas y puedes volver a colocarlo.'
       +(pos>0?' <button onclick="rutaPuesto(0)" style="color:var(--orange);font-weight:600;text-decoration:underline;font-size:inherit;padding:.3rem 0">Colocar el primero</button>':'')+'</div>'
       +ps.map(function(p,i){return fila(p,i+1,'rutaPuesto('+(i+1)+')',_ruta.pos===i+1?' marcada':'','rutaQuitar('+p.id+')');}).join('');
   }
+  if(sin.length)h+='<div class="section-header" id="ruta-sin-orden"'+(ps.length?' style="margin-top:1.1rem"':'')+'><div class="section-title">Toca en el orden en que repartes</div><div class="section-count">'+sin.length+'</div></div>'
+    +sin.map(function(p){return fila(p,0,'rutaAnadir('+p.id+')');}).join('');
   if(!h)h='<div class="empty-state"><div class="empty-title">Sin clientes</div><div class="empty-sub">Cuando tengas repartos asignados podr\u00E1s ordenarlos aqu\u00ED</div></div>';
   var l=document.getElementById('ruta-lista'),sc=l.scrollTop;l.innerHTML=h;l.scrollTop=sc;
 }
@@ -1496,7 +1496,9 @@ function rutaQuitar(id){
 function rutaPuesto(n){
   _ruta.pos=(n===null||n>=_ruta.paradas.length)?null:n;
   renderEditorRuta();
-  if(n!==null&&clientesSinOrden().length)document.getElementById('ruta-lista').scrollTop=0;
+  // Bajar a los que faltan por numerar para tocar el que se quiere colocar
+  var sin=document.getElementById('ruta-sin-orden');
+  if(n!==null&&sin)sin.scrollIntoView({block:'start'});
 }
 async function guardarRuta(){
   var btn=document.getElementById('ruta-guardar'),r=_ruta;
