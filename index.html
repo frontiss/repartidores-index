@@ -1376,11 +1376,11 @@ function renderDriverList(){
 }
 
 // ── RUTA: orden de clientes por día de la semana ──
-var DIAS=['','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+var DIAS=['','Lunes','Martes','Miércoles','Jueves','Viernes'];
 var _ruta=null;       // edición en curso: {dia, paradas, pos, cambios}
 
 function diaRuta(){
-  if(!state.rutaDia){var d=new Date().getDay();state.rutaDia=d===0?1:d;}
+  if(!state.rutaDia){var d=new Date().getDay();state.rutaDia=d>=1&&d<=5?d:1;}
   return state.rutaDia;
 }
 async function cargarRutas(){
@@ -1421,7 +1421,7 @@ function ordenDelDia(entregas){
 function rutaBarHtml(){
   if(!state.rutas)return'';
   var dia=diaRuta(),h='<div class="ruta-bar"><div class="ruta-dias">';
-  ['','L','M','X','J','V','S'].forEach(function(l,i){
+  ['','L','M','X','J','V'].forEach(function(l,i){
     if(i)h+='<button class="ruta-dia'+(i===dia?' active':'')+'" aria-label="Ruta del '+DIAS[i].toLowerCase()+'" onclick="cambiarDiaRuta('+i+')">'+l+'</button>';
   });
   h+='</div><button class="btn-ruta" onclick="abrirEditorRuta()">Ordenar ruta</button></div>';
