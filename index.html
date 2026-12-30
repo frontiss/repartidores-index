@@ -319,6 +319,10 @@ input,textarea{font-family:inherit;-webkit-appearance:none;border-radius:0;}
 .pdf-accion{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:12px;font-weight:600;font-size:1rem;margin-bottom:.6rem;text-decoration:none;}
 .pdf-accion.primaria{background:var(--orange);color:#fff;}
 .pdf-accion.secundaria{border:1.5px solid var(--border);color:var(--text);background:var(--surface);}
+.pdf-accion.maps{justify-content:space-between;padding:0 1rem;border:1.5px solid var(--blue);color:var(--blue);background:var(--surface);}
+.pdf-accion.maps.abierto{border-color:var(--border);color:var(--muted);}
+.pdf-accion.maps small{font-size:.85rem;font-weight:500;}
+#modal-pdf .modal-sheet{max-height:92dvh;overflow-y:auto;}
 .ruta-aviso{font-size:.85rem;color:var(--text2);margin:-.3rem 0 .9rem;line-height:1.35;}
 .card-status.orden{font-family:var(--rm);font-size:1rem;}
 .nota-cliente{font-size:.85rem;color:var(--text2);background:var(--orange-bg);border-radius:6px;padding:.3rem .5rem;margin-top:.3rem;line-height:1.3;overflow-wrap:anywhere;}
@@ -629,6 +633,9 @@ input,textarea{font-family:inherit;-webkit-appearance:none;border-radius:0;}
   <div class="modal-sheet">
     <div class="modal-title">Ruta por cercan&#xED;a</div>
     <div class="modal-client" id="pdf-resumen" style="line-height:1.4"></div>
+    <div class="modal-label">Seguir en Google Maps</div>
+    <div id="maps-tramos"></div>
+    <div class="modal-label" style="margin-top:.9rem">PDF</div>
     <a class="pdf-accion primaria" id="pdf-abrir" target="_blank" rel="noopener">Abrir para imprimir</a>
     <button class="pdf-accion secundaria" id="pdf-compartir" onclick="compartirPdf()">Compartir</button>
     <a class="pdf-accion secundaria" id="pdf-descargar">Descargar</a>
@@ -1374,7 +1381,7 @@ function renderDriverList(){
     var total=pending.length+doneHoy.length;
     var html='<div class="stats-bar"><div class="stat-card"><div class="stat-num orange">'+total+'</div><div class="stat-label">Total</div></div><div class="stat-card"><div class="stat-num green">'+doneHoy.length+'</div><div class="stat-label">Entregados</div></div><div class="stat-card"><div class="stat-num red">'+pending.length+'</div><div class="stat-label">Pendientes</div></div></div>';
     html+=rutaBarHtml();
-    if(pending.length)html+='<button class="btn-pdf" id="btn-pdf" onclick="pdfCercania()"'+(state.pdfEnCurso?' disabled':'')+'>'+(state.pdfEnCurso?'Calculando la ruta\u2026':'PDF de la ruta por cercan\u00EDa')+'</button>';
+    if(pending.length)html+='<button class="btn-pdf" id="btn-pdf" onclick="pdfCercania()"'+(state.pdfEnCurso?' disabled':'')+'>'+(state.pdfEnCurso?'Calculando la ruta\u2026':'Ruta por cercan\u00EDa: PDF y Google Maps')+'</button>';
     var orden=ordenDelDia(pending.concat(doneHoy));
     var conOrden=pending.filter(function(e){return orden[e.cliente_id];})
       .map(function(e,i){return{e:e,i:i};})
@@ -1541,7 +1548,7 @@ function cargarScript(src){
 function pdfBoton(on){
   state.pdfEnCurso=on;
   var b=document.getElementById('btn-pdf');
-  if(b){b.disabled=on;b.textContent=on?'Calculando la ruta\u2026':'PDF de la ruta por cercan\u00EDa';}
+  if(b){b.disabled=on;b.textContent=on?'Calculando la ruta\u2026':'Ruta por cercan\u00EDa: PDF y Google Maps';}
 }
 async function pdfCercania(){
   // Una parada por cliente, con todos sus documentos pendientes
@@ -1559,9 +1566,10 @@ async function pdfCercania(){
     if(!window.jspdf)await cargarScript('jspdf-4.2.1.umd.min.js');
     var r=await apiFetch('/rutas/cercania',{method:'POST',body:JSON.stringify({clientes:ids})});
     if(st!==state)return;
-    var orden=r.orden.map(function(o){return Object.assign({aprox:o.aprox},paradas[o.id]);});
+    var orden=r.orden.map(function(o){return Object.assign({aprox:o.aprox,lat:o.lat,lng:o.lng},paradas[o.id]);});
     var sin=r.sin_ubicar.map(function(id){return paradas[id];}).concat(sinCliente);
     var doc=crearPdfRuta(orden,sin);
+    pintarTramosMaps(orden);
     abrirPdf(doc.output('blob'),orden.length,sin.length);
   }catch(e){showToast(e.message||'No se ha podido crear el PDF','err');}
   finally{pdfBoton(false);}
@@ -1614,6 +1622,25 @@ function crearPdfRuta(orden,sin){
     doc.text('Ubicaciones: CartoCiudad CC-BY 4.0 ign.es',X,291);doc.text('P\u00E1gina '+i+' de '+n,X+W,291,{align:'right'});}
   doc.setProperties({title:'Ruta de reparto '+localDateStr()});
   return doc;
+}
+// Google Maps admite 10 paradas por enlace (9 intermedias + destino): la ruta va en tramos.
+// Sin origen, para que cada tramo salga de donde esté el repartidor.
+var MAPS_MAX=10;
+function pintarTramosMaps(orden){
+  var h='';
+  for(var i=0;i<orden.length;i+=MAPS_MAX){
+    var tramo=orden.slice(i,i+MAPS_MAX),pts=[];
+    tramo.forEach(function(p){
+      // Si la ubicación es aproximada, que Google busque la dirección escrita
+      var x=p.aprox&&p.direccion?p.direccion+', Espa\u00F1a':p.lat+','+p.lng;
+      if(pts[pts.length-1]!==x)pts.push(x);
+    });
+    var url='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(pts.pop())
+      +(pts.length?'&waypoints='+encodeURIComponent(pts.join('|')):'');
+    h+='<a class="pdf-accion maps" target="_blank" rel="noopener" href="'+esc(url)+'" onclick="this.classList.add(\'abierto\')"><span>'
+      +(tramo.length===1?'Parada '+(i+1):'Paradas '+(i+1)+' a '+(i+tramo.length))+'</span><small>Abrir</small></a>';
+  }
+  document.getElementById('maps-tramos').innerHTML=h||'<div class="ruta-aviso" style="margin-top:0">Ning\u00FAn cliente se ha podido ubicar.</div>';
 }
 var _pdf=null;
 function abrirPdf(blob,n,sin){
